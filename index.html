@@ -680,7 +680,102 @@
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
+
+  /* ---------- password gate ---------- */
+  html.locked .app { display: none; }
+  html:not(.locked) .gate { display: none; }
+  .gate {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .gate-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .gate-card h2 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    margin: 0;
+  }
+  .gate-card p { margin: 0; color: var(--dim); font-size: 14px; }
+  .gate-card input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg-deep);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+  }
+  .gate-card input:focus { outline: 2px solid var(--ember-a); outline-offset: 1px; }
+  .gate-card button {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--ember-a), var(--ember-b));
+    color: #1a0f05;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: .04em;
+    cursor: pointer;
+  }
+  .gate-error { color: var(--warn); font-size: 13px; min-height: 1.2em; }
 </style>
+<script>
+  (function () {
+    try { if (sessionStorage.getItem("tsbUnlocked") === "1") return; } catch (e) {}
+    document.documentElement.classList.add("locked");
+  })();
+</script>
+
+<div class="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <span class="eyebrow">TSB Calculator</span>
+    <h2>Password required</h2>
+    <p>Enter the password to open the elemental damage console.</p>
+    <input type="password" id="gatePass" placeholder="Password" aria-label="Password" autofocus>
+    <button type="submit">Unlock</button>
+    <span class="gate-error" id="gateError" role="alert"></span>
+  </form>
+</div>
+<script>
+  (function () {
+    var HASH = "12f9ac11732b10eaef48c053739db2307a43b9686e88943bb92fe82fc169ee39";
+    var form = document.getElementById("gateForm");
+    var input = document.getElementById("gatePass");
+    var err = document.getElementById("gateError");
+    function sha256(text) {
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+          return ("0" + b.toString(16)).slice(-2);
+        }).join("");
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      sha256(input.value).then(function (h) {
+        if (h === HASH) {
+          try { sessionStorage.setItem("tsbUnlocked", "1"); } catch (x) {}
+          document.documentElement.classList.remove("locked");
+        } else {
+          err.textContent = "Wrong password.";
+          input.value = "";
+          input.focus();
+        }
+      });
+    });
+  })();
+</script>
 
 <div class="app">
   <span class="credit">Made by <b>Emil</b></span>
